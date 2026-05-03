@@ -1,0 +1,575 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ZeroLedger — Accounting Automation Platform</title>
+<meta name="description" content="From invoice to payment. Zero manual steps. Accounting automation validated against real filed tax returns.">
+<link href="https://api.fontshare.com/v2/css?f[]=cabinet-grotesk@300,400,500,700,800&f[]=satoshi@300,400,500,700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --black: #0B0A08; --deep: #141210; --carbon: #1E1C18; --ash: #2D2A24;
+    --dusk: #524D42; --stone: #7D7668; --warm: #A69E8E; --sand: #D4CDB9;
+    --bone: #EBE7DC; --cream: #F5F2EA; --ivory: #FBFAF6; --white: #FDFCF8;
+    --copper: #C97D3C; --copper-bright: #E09147; --copper-deep: #A86628;
+    --copper-pale: rgba(201,125,60,0.08); --copper-glow: rgba(201,125,60,0.04);
+    --h: 'Cabinet Grotesk', sans-serif;
+    --b: 'Satoshi', sans-serif;
+    --m: 'IBM Plex Mono', monospace;
+  }
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  html { scroll-behavior: smooth; }
+  body { font-family: var(--b); background: var(--ivory); color: var(--black); -webkit-font-smoothing: antialiased; overflow-x: hidden; }
+  a { text-decoration: none; color: inherit; }
+
+  /* ===== UTILITIES ===== */
+  .container { max-width: 1120px; margin: 0 auto; padding: 0 2.5rem; }
+  .reveal { opacity: 0; transform: translateY(32px); transition: opacity 0.8s cubic-bezier(0.16,1,0.3,1), transform 0.8s cubic-bezier(0.16,1,0.3,1); }
+  .reveal.visible { opacity: 1; transform: translateY(0); }
+
+  /* ===== NAV ===== */
+  nav {
+    position: fixed; top: 0; left: 0; right: 0; z-index: 100;
+    padding: 1.25rem 2.5rem;
+    display: flex; align-items: center; justify-content: space-between;
+    transition: background 0.4s, backdrop-filter 0.4s;
+  }
+  nav.scrolled { background: rgba(11,10,8,0.92); backdrop-filter: blur(20px); }
+  .nav-logo { display: flex; align-items: center; gap: 10px; }
+  .nav-logo svg { flex-shrink: 0; }
+  .nav-logo-text { font-family: var(--h); font-size: 16px; font-weight: 700; color: var(--cream); letter-spacing: -0.2px; }
+  .nav-logo-text span { font-weight: 400; color: var(--warm); }
+  .nav-links { display: flex; align-items: center; gap: 2rem; }
+  .nav-links a { font-size: 13px; font-weight: 400; color: var(--warm); transition: color 0.3s; letter-spacing: 0.2px; }
+  .nav-links a:hover { color: var(--cream); }
+  .nav-cta {
+    font-family: var(--h); font-size: 12px; font-weight: 700;
+    background: var(--copper); color: var(--black);
+    padding: 8px 20px; border-radius: 3px;
+    transition: background 0.3s;
+  }
+  .nav-cta:hover { background: var(--copper-bright); }
+
+  /* ===== HERO ===== */
+  .hero {
+    min-height: 100vh; background: var(--black);
+    display: flex; align-items: center; justify-content: center;
+    position: relative; overflow: hidden;
+  }
+  .hero::before {
+    content: ''; position: absolute;
+    width: 1200px; height: 1200px; top: 50%; left: 50%;
+    transform: translate(-50%, -50%);
+    background: conic-gradient(from 0deg, transparent, rgba(201,125,60,0.025), transparent, rgba(201,125,60,0.015), transparent);
+    animation: slowSpin 40s linear infinite;
+  }
+  @keyframes slowSpin { to { transform: translate(-50%, -50%) rotate(360deg); } }
+  .hero::after {
+    content: ''; position: absolute; inset: 0;
+    background-image: linear-gradient(rgba(201,125,60,0.02) 1px, transparent 1px), linear-gradient(90deg, rgba(201,125,60,0.02) 1px, transparent 1px);
+    background-size: 100px 100px;
+    mask: radial-gradient(ellipse 50% 50% at 50% 50%, black, transparent);
+  }
+  .hero-inner { position: relative; z-index: 2; text-align: center; padding: 2rem; max-width: 720px; }
+  .hero-mark {
+    margin-bottom: 2.5rem;
+    opacity: 0; animation: rise 1.2s cubic-bezier(0.16,1,0.3,1) forwards 0.3s;
+  }
+  .hero-h {
+    font-family: var(--h); font-size: 56px; font-weight: 700; color: var(--cream);
+    line-height: 1.08; letter-spacing: -2px; margin-bottom: 1.25rem;
+    opacity: 0; animation: rise 1.2s cubic-bezier(0.16,1,0.3,1) forwards 0.5s;
+  }
+  .hero-h em { color: var(--copper); font-style: normal; }
+  .hero-sub {
+    font-size: 17px; font-weight: 300; color: var(--stone); line-height: 1.7;
+    margin-bottom: 2.5rem; letter-spacing: 0.2px;
+    opacity: 0; animation: rise 1.2s cubic-bezier(0.16,1,0.3,1) forwards 0.7s;
+  }
+  .hero-ctas {
+    display: flex; align-items: center; justify-content: center; gap: 1.25rem;
+    opacity: 0; animation: rise 1.2s cubic-bezier(0.16,1,0.3,1) forwards 0.9s;
+  }
+  .btn-primary {
+    font-family: var(--h); font-size: 14px; font-weight: 700;
+    background: var(--copper); color: var(--black);
+    padding: 14px 32px; border-radius: 3px;
+    transition: background 0.3s, transform 0.3s;
+  }
+  .btn-primary:hover { background: var(--copper-bright); transform: translateY(-1px); }
+  .btn-secondary {
+    font-family: var(--m); font-size: 12px; font-weight: 400;
+    color: var(--copper); letter-spacing: 1px;
+    padding: 14px 24px;
+    border: 1px solid var(--ash); border-radius: 3px;
+    transition: border-color 0.3s;
+  }
+  .btn-secondary:hover { border-color: var(--copper-deep); }
+  @keyframes rise { from { opacity: 0; transform: translateY(28px); } to { opacity: 1; transform: translateY(0); } }
+
+  /* ===== METRICS BAR ===== */
+  .metrics {
+    background: var(--carbon); border-bottom: 1px solid var(--ash);
+    padding: 2rem 0;
+  }
+  .metrics-inner {
+    display: flex; align-items: center; justify-content: center; gap: 4rem;
+  }
+  .metric { text-align: center; }
+  .metric-val { font-family: var(--h); font-size: 28px; font-weight: 800; color: var(--copper); letter-spacing: -0.5px; }
+  .metric-lbl { font-family: var(--m); font-size: 10px; font-weight: 300; letter-spacing: 2px; text-transform: uppercase; color: var(--stone); margin-top: 4px; }
+
+  /* ===== SECTION HELPERS ===== */
+  .sec { padding: 7rem 0; }
+  .sec-dark { background: var(--black); }
+  .sec-cream { background: var(--cream); }
+  .sec-label { font-family: var(--m); font-size: 10px; font-weight: 300; letter-spacing: 4px; color: var(--copper); text-transform: uppercase; margin-bottom: 1.25rem; }
+  .sec-h { font-family: var(--h); font-size: 40px; font-weight: 700; line-height: 1.1; letter-spacing: -1px; margin-bottom: 1rem; }
+  .sec-p { font-size: 15px; font-weight: 300; line-height: 1.8; max-width: 500px; margin-bottom: 3.5rem; }
+
+  /* ===== PROBLEM ===== */
+  .problem-grid {
+    display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 1.5rem;
+  }
+  .problem-card {
+    background: var(--cream); border: 1px solid var(--bone); border-radius: 4px;
+    padding: 2rem; transition: transform 0.4s cubic-bezier(0.16,1,0.3,1);
+  }
+  .problem-card:hover { transform: translateY(-3px); }
+  .problem-num { font-family: var(--h); font-size: 36px; font-weight: 800; color: var(--bone); margin-bottom: 1rem; }
+  .problem-title { font-family: var(--h); font-size: 18px; font-weight: 700; margin-bottom: 0.5rem; }
+  .problem-desc { font-size: 13px; font-weight: 300; color: var(--dusk); line-height: 1.75; }
+
+  /* ===== HOW IT WORKS ===== */
+  .steps {
+    display: grid; grid-template-columns: repeat(4, 1fr); gap: 0;
+    position: relative;
+  }
+  .steps::before {
+    content: ''; position: absolute; top: 32px; left: 12.5%; right: 12.5%;
+    height: 1px; background: var(--ash);
+  }
+  .step { text-align: center; position: relative; padding: 0 1rem; }
+  .step-dot {
+    width: 64px; height: 64px; border-radius: 50%;
+    border: 1.5px solid var(--ash); background: var(--carbon);
+    display: flex; align-items: center; justify-content: center;
+    margin: 0 auto 1.5rem; position: relative; z-index: 2;
+    transition: border-color 0.4s;
+  }
+  .step:hover .step-dot { border-color: var(--copper); }
+  .step-icon { font-family: var(--m); font-size: 14px; font-weight: 400; color: var(--copper); }
+  .step-title { font-family: var(--h); font-size: 16px; font-weight: 700; color: var(--cream); margin-bottom: 0.5rem; }
+  .step-desc { font-size: 12px; font-weight: 300; color: var(--stone); line-height: 1.7; }
+
+  /* ===== FEATURES ===== */
+  .feat-grid {
+    display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 1.25rem;
+  }
+  .feat {
+    border: 1px solid var(--bone); border-radius: 4px; padding: 2rem;
+    transition: transform 0.4s cubic-bezier(0.16,1,0.3,1), border-color 0.3s;
+    position: relative; overflow: hidden;
+  }
+  .feat:hover { transform: translateY(-3px); border-color: var(--copper); }
+  .feat::after {
+    content: ''; position: absolute; top: 0; left: 0; right: 0; height: 2px;
+    background: var(--copper); transform: scaleX(0); transform-origin: left;
+    transition: transform 0.4s cubic-bezier(0.16,1,0.3,1);
+  }
+  .feat:hover::after { transform: scaleX(1); }
+  .feat-icon {
+    font-family: var(--m); font-size: 11px; font-weight: 400;
+    color: var(--copper); letter-spacing: 1px;
+    margin-bottom: 1.25rem;
+  }
+  .feat-title { font-family: var(--h); font-size: 18px; font-weight: 700; margin-bottom: 0.5rem; }
+  .feat-desc { font-size: 13px; font-weight: 300; color: var(--dusk); line-height: 1.75; }
+
+  /* ===== VALIDATED ===== */
+  .valid-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 1.25rem; }
+  .valid-card {
+    border-radius: 4px; padding: 2.5rem;
+    transition: transform 0.4s cubic-bezier(0.16,1,0.3,1);
+  }
+  .valid-card:hover { transform: translateY(-2px); }
+  .valid-card.dark { background: var(--carbon); }
+  .valid-card.accent { background: var(--copper); }
+  .vc-label { font-family: var(--m); font-size: 9px; font-weight: 300; letter-spacing: 2px; text-transform: uppercase; margin-bottom: 1rem; }
+  .vc-val { font-family: var(--h); font-size: 40px; font-weight: 800; letter-spacing: -1px; margin-bottom: 0.5rem; }
+  .vc-desc { font-size: 13px; font-weight: 300; line-height: 1.7; }
+
+  /* ===== AUDIENCE ===== */
+  .aud-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 1.25rem; }
+  .aud-card {
+    border: 1px solid var(--bone); border-radius: 4px; padding: 2.5rem;
+    transition: transform 0.3s;
+  }
+  .aud-card:hover { transform: translateY(-2px); }
+  .aud-icon { font-size: 32px; margin-bottom: 1rem; }
+  .aud-title { font-family: var(--h); font-size: 22px; font-weight: 700; margin-bottom: 0.5rem; }
+  .aud-desc { font-size: 14px; font-weight: 300; color: var(--dusk); line-height: 1.8; }
+  .aud-list { margin-top: 1.25rem; }
+  .aud-list-item {
+    font-size: 13px; font-weight: 300; color: var(--dusk); line-height: 2;
+    padding-left: 16px; position: relative;
+  }
+  .aud-list-item::before {
+    content: ''; position: absolute; left: 0; top: 10px;
+    width: 6px; height: 6px; border-radius: 1px;
+    background: var(--copper);
+  }
+
+  /* ===== CTA SECTION ===== */
+  .cta-sec {
+    background: var(--black); padding: 7rem 0; text-align: center; position: relative;
+  }
+  .cta-sec::before {
+    content: ''; position: absolute; inset: 0;
+    background: radial-gradient(ellipse 50% 40% at 50% 50%, var(--copper-glow), transparent);
+  }
+  .cta-inner { position: relative; z-index: 2; }
+  .cta-h {
+    font-family: var(--h); font-size: 44px; font-weight: 700; color: var(--cream);
+    line-height: 1.15; letter-spacing: -1px; margin-bottom: 1rem;
+  }
+  .cta-h em { color: var(--copper); font-style: normal; }
+  .cta-p { font-size: 15px; font-weight: 300; color: var(--stone); margin-bottom: 2.5rem; line-height: 1.7; }
+  .cta-form {
+    display: flex; align-items: center; justify-content: center; gap: 10px;
+    max-width: 460px; margin: 0 auto;
+  }
+  .cta-input {
+    flex: 1; font-family: var(--b); font-size: 14px; font-weight: 300;
+    background: var(--carbon); border: 1px solid var(--ash); border-radius: 3px;
+    padding: 14px 18px; color: var(--cream); outline: none;
+    transition: border-color 0.3s;
+  }
+  .cta-input::placeholder { color: var(--dusk); }
+  .cta-input:focus { border-color: var(--copper); }
+  .cta-submit {
+    font-family: var(--h); font-size: 14px; font-weight: 700;
+    background: var(--copper); color: var(--black);
+    padding: 14px 28px; border-radius: 3px; border: none;
+    cursor: pointer; transition: background 0.3s; white-space: nowrap;
+  }
+  .cta-submit:hover { background: var(--copper-bright); }
+  .cta-note { font-family: var(--m); font-size: 10px; font-weight: 300; color: var(--dusk); margin-top: 1rem; letter-spacing: 0.5px; }
+
+  /* ===== FOOTER ===== */
+  footer {
+    background: var(--deep); border-top: 1px solid var(--ash);
+    padding: 3rem 0;
+  }
+  .footer-inner {
+    display: flex; align-items: center; justify-content: space-between;
+  }
+  .footer-logo { display: flex; align-items: center; gap: 10px; }
+  .footer-logo-text { font-family: var(--h); font-size: 14px; font-weight: 700; color: var(--cream); }
+  .footer-logo-text span { font-weight: 400; color: var(--warm); }
+  .footer-links { display: flex; gap: 2rem; }
+  .footer-links a { font-size: 12px; font-weight: 300; color: var(--stone); transition: color 0.3s; }
+  .footer-links a:hover { color: var(--cream); }
+  .footer-copy { font-family: var(--m); font-size: 10px; font-weight: 300; color: var(--dusk); letter-spacing: 0.5px; }
+
+  /* ===== RESPONSIVE ===== */
+  @media (max-width: 900px) {
+    .hero-h { font-size: 38px; letter-spacing: -1px; }
+    .sec-h { font-size: 30px; }
+    .problem-grid, .feat-grid { grid-template-columns: 1fr; }
+    .steps { grid-template-columns: 1fr 1fr; gap: 2rem; }
+    .steps::before { display: none; }
+    .valid-grid, .aud-grid { grid-template-columns: 1fr; }
+    .metrics-inner { flex-wrap: wrap; gap: 2rem; }
+    .hero-ctas { flex-direction: column; }
+    .cta-form { flex-direction: column; }
+    .footer-inner { flex-direction: column; gap: 1.5rem; text-align: center; }
+    .nav-links { display: none; }
+    .container { padding: 0 1.5rem; }
+  }
+</style>
+</head>
+<body>
+
+<!-- NAV -->
+<nav id="nav">
+  <div class="nav-logo">
+    <svg width="20" height="24" viewBox="0 0 20 24"><path d="M1 1 L1 23 M1 1 L6 1 M1 23 L6 23" fill="none" stroke="#C97D3C" stroke-width="1.8" stroke-linecap="round"/><path d="M19 1 L19 23 M19 1 L14 1 M19 23 L14 23" fill="none" stroke="#C97D3C" stroke-width="1.8" stroke-linecap="round"/></svg>
+    <div class="nav-logo-text"><span>Zero</span>Ledger</div>
+  </div>
+  <div class="nav-links">
+    <a href="#features">Features</a>
+    <a href="#how">How it works</a>
+    <a href="#validation">Validation</a>
+    <a href="#cta" class="nav-cta">Request access</a>
+  </div>
+</nav>
+
+<!-- HERO -->
+<section class="hero">
+  <div class="hero-inner">
+    <div class="hero-mark">
+      <svg width="52" height="60" viewBox="0 0 52 60">
+        <path d="M3 3 L3 57 M3 3 L13 3 M3 57 L13 57" fill="none" stroke="#C97D3C" stroke-width="2.5" stroke-linecap="round"/>
+        <path d="M49 3 L49 57 M49 3 L39 3 M49 57 L39 57" fill="none" stroke="#C97D3C" stroke-width="2.5" stroke-linecap="round"/>
+      </svg>
+    </div>
+    <h1 class="hero-h">From invoice to payment.<br>Zero manual <em>steps.</em></h1>
+    <p class="hero-sub">Accounting automation platform that processes invoices, generates legally compliant tax filings, matches bank payments, and manages your full AP cycle — validated against real filed returns.</p>
+    <div class="hero-ctas">
+      <a href="#cta" class="btn-primary">Request early access →</a>
+      <a href="#how" class="btn-secondary">How it works</a>
+    </div>
+  </div>
+</section>
+
+<!-- METRICS -->
+<div class="metrics">
+  <div class="metrics-inner container">
+    <div class="metric"><div class="metric-val">97.3%</div><div class="metric-lbl">Accuracy</div></div>
+    <div class="metric"><div class="metric-val">211</div><div class="metric-lbl">Invoices tested</div></div>
+    <div class="metric"><div class="metric-val">79%</div><div class="metric-lbl">Zero-cost extraction</div></div>
+    <div class="metric"><div class="metric-val">83%</div><div class="metric-lbl">Auto-approved</div></div>
+    <div class="metric"><div class="metric-val">9</div><div class="metric-lbl">Modules</div></div>
+  </div>
+</div>
+
+<!-- PROBLEM -->
+<section class="sec" id="problem">
+  <div class="container">
+    <div class="reveal">
+      <div class="sec-label">The Problem</div>
+      <div class="sec-h">Accountants spend 60% of their time<br>on work a machine should do.</div>
+      <div class="sec-p" style="color: var(--dusk);">Data entry from invoices. Manual GL classification. Copy-pasting into KUF spreadsheets. Reconciling bank statements line by line. Every month, the same repetitive cycle.</div>
+    </div>
+    <div class="problem-grid reveal">
+      <div class="problem-card">
+        <div class="problem-num">2d</div>
+        <div class="problem-title">Per client, per month</div>
+        <div class="problem-desc">Average time an accounting agency spends preparing KUF and POPDV for one client company. Manually. In Excel.</div>
+      </div>
+      <div class="problem-card">
+        <div class="problem-num">18%</div>
+        <div class="problem-title">Misclassified entries</div>
+        <div class="problem-desc">Without vendor pattern matching, one in five invoices lands on a fallback GL account and needs manual correction.</div>
+      </div>
+      <div class="problem-card">
+        <div class="problem-num">0</div>
+        <div class="problem-title">Local AI alternatives</div>
+        <div class="problem-desc">No existing tool automates Serbian KUF, POPDV section routing, or reverse charge detection. International tools don't support local tax law.</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- HOW IT WORKS -->
+<section class="sec sec-dark" id="how">
+  <div class="container">
+    <div class="reveal">
+      <div class="sec-label">How It Works</div>
+      <div class="sec-h" style="color: var(--cream);">Four steps. Five minutes.</div>
+      <div class="sec-p" style="color: var(--stone);">Upload invoices — or let them arrive automatically via email. The platform handles the rest.</div>
+    </div>
+    <div class="steps reveal">
+      <div class="step">
+        <div class="step-dot"><div class="step-icon">01</div></div>
+        <div class="step-title">Intake</div>
+        <div class="step-desc">PDFs arrive via email, upload, or watch folder. Auto-routed to the correct client.</div>
+      </div>
+      <div class="step">
+        <div class="step-dot"><div class="step-icon">02</div></div>
+        <div class="step-title">Extract & Classify</div>
+        <div class="step-desc">Regex extracts 79% at zero cost. AI handles the rest. 6-tier GL resolver assigns accounts.</div>
+      </div>
+      <div class="step">
+        <div class="step-dot"><div class="step-icon">03</div></div>
+        <div class="step-title">Review</div>
+        <div class="step-desc">83% auto-approved. Only flagged items need attention. Every correction trains the system.</div>
+      </div>
+      <div class="step">
+        <div class="step-dot"><div class="step-icon">04</div></div>
+        <div class="step-title">Output</div>
+        <div class="step-desc">KUF, POPDV, bank matching, AP aging, payment files — generated in one click.</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- FEATURES -->
+<section class="sec" id="features">
+  <div class="container">
+    <div class="reveal">
+      <div class="sec-label">Features</div>
+      <div class="sec-h">Everything from invoice<br>to filed return.</div>
+      <div class="sec-p" style="color: var(--dusk);">Nine integrated modules that cover the full accounting cycle. Each one learns from your corrections and gets smarter over time.</div>
+    </div>
+    <div class="feat-grid reveal">
+      <div class="feat">
+        <div class="feat-icon">→ INVOICES</div>
+        <div class="feat-title">Invoice Processing</div>
+        <div class="feat-desc">Two-tier extraction: regex handles 79% at zero cost, AI catches the rest. 97% amount accuracy across 211 tested invoices.</div>
+      </div>
+      <div class="feat">
+        <div class="feat-icon">→ KUF / POPDV</div>
+        <div class="feat-title">Tax Filing</div>
+        <div class="feat-desc">Legally compliant KUF with 17 columns. POPDV section routing across 8 active sections. Validated against real filed VAT returns.</div>
+      </div>
+      <div class="feat">
+        <div class="feat-icon">→ BANK</div>
+        <div class="feat-title">Bank Matching</div>
+        <div class="feat-desc">Three-pass algorithm: reference matching, vendor + FX tolerance, date proximity. 62% auto-match rate with NBS daily exchange rates.</div>
+      </div>
+      <div class="feat">
+        <div class="feat-icon">→ AP AGING</div>
+        <div class="feat-title">Payables Management</div>
+        <div class="feat-desc">Real-time aging report with standard buckets. Vendor drill-down, overdue alerts, and Excel export for client reporting.</div>
+      </div>
+      <div class="feat">
+        <div class="feat-icon">→ PAYMENTS</div>
+        <div class="feat-title">Payment Files</div>
+        <div class="feat-desc">Generate HALCOM XML payment orders directly from the AP aging screen. Select invoices, set date, download bank-ready file.</div>
+      </div>
+      <div class="feat">
+        <div class="feat-icon">→ ASSETS</div>
+        <div class="feat-title">Fixed Assets</div>
+        <div class="feat-desc">Auto-capitalize from invoices. Serbian depreciation rules built in. Monthly depreciation entries generated automatically.</div>
+      </div>
+      <div class="feat">
+        <div class="feat-icon">→ PREPAIDS</div>
+        <div class="feat-title">Prepaid Tracking</div>
+        <div class="feat-desc">Auto-detect insurance, subscriptions, advance rent. Amortization schedules with expiry alerts and monthly journal entries.</div>
+      </div>
+      <div class="feat">
+        <div class="feat-icon">→ ACCRUALS</div>
+        <div class="feat-title">Month-End Accruals</div>
+        <div class="feat-desc">Template-based auto-accrual for recurring expenses. Auto-reverse when the actual invoice arrives and matches.</div>
+      </div>
+      <div class="feat">
+        <div class="feat-icon">→ LEARNING</div>
+        <div class="feat-title">Self-Improving</div>
+        <div class="feat-desc">Every correction trains the vendor database. After 3 months, 95%+ of invoices resolve without AI. The system gets smarter with every use.</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- VALIDATED -->
+<section class="sec sec-dark" id="validation">
+  <div class="container">
+    <div class="reveal">
+      <div class="sec-label">Validated</div>
+      <div class="sec-h" style="color: var(--cream);">Tested against a real<br>filed VAT return.</div>
+      <div class="sec-p" style="color: var(--stone);">Not a demo. Not synthetic data. The platform was validated against an actual filed March 2026 VAT return and SAP vendor ledger with 435 transactions.</div>
+    </div>
+    <div class="valid-grid reveal">
+      <div class="valid-card dark">
+        <div class="vc-label" style="color: var(--copper);">POPDV 8a.1</div>
+        <div class="vc-val" style="color: var(--cream);">Exact match</div>
+        <div class="vc-desc" style="color: var(--stone);">Capital goods section matched the filed return with zero deviation. Correct down to the last dinar.</div>
+      </div>
+      <div class="valid-card dark">
+        <div class="vc-label" style="color: var(--copper);">POPDV 8.g1 / 3.a2</div>
+        <div class="vc-val" style="color: var(--cream);">97.3%</div>
+        <div class="vc-desc" style="color: var(--stone);">Reverse charge sections. The 2.7% gap is purely FX rate differences — daily NBS rates vs our lookup.</div>
+      </div>
+      <div class="valid-card dark">
+        <div class="vc-label" style="color: var(--copper);">POPDV 8.v2</div>
+        <div class="vc-val" style="color: var(--cream);">−1.1%</div>
+        <div class="vc-desc" style="color: var(--stone);">Non-deductible VAT section. The gap is invoices not in our test set, not logic errors.</div>
+      </div>
+      <div class="valid-card accent">
+        <div class="vc-label" style="color: var(--black);">GL Fallback</div>
+        <div class="vc-val" style="color: var(--black);">3%</div>
+        <div class="vc-desc" style="color: rgba(11,10,8,0.7);">Down from 18%. Only 3% of invoices need the fallback account. The other 97% resolve automatically.</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- AUDIENCE -->
+<section class="sec">
+  <div class="container">
+    <div class="reveal">
+      <div class="sec-label">Who It's For</div>
+      <div class="sec-h">Built for the people who<br>close the books.</div>
+    </div>
+    <div class="aud-grid reveal">
+      <div class="aud-card">
+        <div class="aud-title">Accounting Agencies</div>
+        <div class="aud-desc">Managing 20–50 client companies? The agency dashboard shows all clients at a glance. Bulk KUF generation in one click. Onboard a new client in 2 minutes with GL templates.</div>
+        <div class="aud-list">
+          <div class="aud-list-item">Multi-client dashboard with status tracking</div>
+          <div class="aud-list-item">GL templates: services, trading, manufacturing</div>
+          <div class="aud-list-item">Self-learning vendor mappings per client</div>
+          <div class="aud-list-item">Daily auto-processing at 9 AM</div>
+        </div>
+      </div>
+      <div class="aud-card">
+        <div class="aud-title">Finance Teams</div>
+        <div class="aud-desc">In-house accounting team drowning in invoice processing? Upload your PDFs or connect your email. The review queue shows only what needs your attention — 83% is already done.</div>
+        <div class="aud-list">
+          <div class="aud-list-item">Email ingestion — invoices auto-imported</div>
+          <div class="aud-list-item">Review queue: red / yellow / green triage</div>
+          <div class="aud-list-item">AP aging with payment file generation</div>
+          <div class="aud-list-item">Fixed assets and prepaid tracking</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- CTA -->
+<section class="cta-sec" id="cta">
+  <div class="container">
+    <div class="cta-inner reveal">
+      <svg width="44" height="52" viewBox="0 0 44 52" style="margin-bottom: 2rem;">
+        <path d="M3 3 L3 49 M3 3 L11 3 M3 49 L11 49" fill="none" stroke="#C97D3C" stroke-width="2.2" stroke-linecap="round"/>
+        <path d="M41 3 L41 49 M41 3 L33 3 M41 49 L33 49" fill="none" stroke="#C97D3C" stroke-width="2.2" stroke-linecap="round"/>
+      </svg>
+      <div class="cta-h">Clean ledger.<br>Zero repetitive <em>work.</em></div>
+      <div class="cta-p">Join the early access list. We're onboarding select accounting agencies and finance teams.</div>
+      <div class="cta-form">
+        <input type="email" class="cta-input" placeholder="Your email address">
+        <button class="cta-submit">Request access</button>
+      </div>
+      <div class="cta-note">No spam. We'll reach out when your spot is ready.</div>
+    </div>
+  </div>
+</section>
+
+<!-- FOOTER -->
+<footer>
+  <div class="container">
+    <div class="footer-inner">
+      <div class="footer-logo">
+        <svg width="16" height="20" viewBox="0 0 16 20"><path d="M1 1 L1 19 M1 1 L5 1 M1 19 L5 19" fill="none" stroke="#C97D3C" stroke-width="1.2" stroke-linecap="round"/><path d="M15 1 L15 19 M15 1 L11 1 M15 19 L11 19" fill="none" stroke="#C97D3C" stroke-width="1.2" stroke-linecap="round"/></svg>
+        <div class="footer-logo-text"><span>Zero</span>Ledger</div>
+      </div>
+      <div class="footer-links">
+        <a href="#features">Features</a>
+        <a href="#how">How it works</a>
+        <a href="#validation">Validation</a>
+        <a href="mailto:dusko@zeroledger.io">Contact</a>
+      </div>
+      <div class="footer-copy">© 2026 ZeroLedger</div>
+    </div>
+  </div>
+</footer>
+
+<script>
+// Scroll reveal
+const observer = new IntersectionObserver((entries) => {
+  entries.forEach(e => { if (e.isIntersecting) { e.target.classList.add('visible'); } });
+}, { threshold: 0.1, rootMargin: '0px 0px -40px 0px' });
+document.querySelectorAll('.reveal').forEach(el => observer.observe(el));
+
+// Nav background on scroll
+const nav = document.getElementById('nav');
+window.addEventListener('scroll', () => {
+  nav.classList.toggle('scrolled', window.scrollY > 60);
+});
+</script>
+
+</body>
+</html>
